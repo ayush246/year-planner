@@ -1,0 +1,289 @@
+<div class="scroll">
+  @if (holiday(); as name) {
+    <p class="holiday-note"><mat-icon svgIcon="flag" /> {{ name }}</p>
+  }
+
+  @if (weather.on(day()); as sky) {
+    <p class="weather-note"><mat-icon [svgIcon]="sky.skies" /> {{ weather.describe(sky) }}</p>
+  }
+
+  @if (plans().length) {
+    <ul class="plans">
+      @for (o of plans(); track o.plan.id + o.start) {
+        <li [class.editing]="draft().id === o.plan.id" [class.done]="o.done">
+          <img [src]="'toys/' + o.plan.category + '.png'" alt="" width="44" height="44" />
+          <div class="plan-text">
+            <strong>
+              {{ o.plan.title }}
+              @if (priorityOf(o.plan); as p) {
+                <mat-icon
+                  svgIcon="flag"
+                  inline
+                  aria-hidden="false"
+                  [attr.aria-label]="p.name + ' priority'"
+                  [style.color]="p.color"
+                />
+              }
+            </strong>
+            <small>
+              @if (o.plan.time) {
+                {{ o.plan.time }}
+              }
+              @if (o.start !== o.end) {
+                {{ range(o.start, o.end) }}
+              }
+              @if (o.plan.repeat; as repeat) {
+                <span><mat-icon svgIcon="repeat" inline /> {{ repeatText(repeat) }}</span>
+              }
+              @if (o.plan.reminders.length) {
+                <mat-icon svgIcon="bell" inline aria-label="Has a reminder" />
+              }
+            </small>
+            @if (o.plan.tags.length) {
+              <div class="tag-row">
+                @for (tag of o.plan.tags; track tag) {
+                  <span class="tag" [style.--tag]="store.tagColor(tag)">{{ tag }}</span>
+                }
+              </div>
+            }
+            @if (o.plan.notes) {
+              <p>{{ o.plan.notes }}</p>
+            }
+            @for (step of o.plan.steps; track $index) {
+              <mat-checkbox
+                [checked]="step.done"
+                (change)="store.setStep(o.plan.id, $index, $event.checked)"
+              >
+                {{ step.text }}
+              </mat-checkbox>
+            }
+          </div>
+          <button
+            type="button"
+            matIconButton
+            (click)="store.setDone(o.plan.id, o.start, !o.done)"
+            [attr.aria-pressed]="o.done"
+            [attr.aria-label]="(o.done ? 'Mark as not done: ' : 'Mark as done: ') + o.plan.title"
+          >
+            <mat-icon [svgIcon]="o.done ? 'done' : 'todo'" />
+          </button>
+          <button
+            type="button"
+            matIconButton
+            [matMenuTriggerFor]="menu"
+            [attr.aria-label]="'More for ' + o.plan.title"
+          >
+            <mat-icon svgIcon="more" />
+          </button>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item type="button" (click)="edit(o.plan)">
+              <mat-icon svgIcon="edit" /> Edit
+            </button>
+            <button mat-menu-item type="button" (click)="duplicate(o.plan)">
+              <mat-icon svgIcon="copy" /> Make a copy
+            </button>
+            @if (o.plan.repeat) {
+              <button mat-menu-item type="button" class="danger" (click)="skip(o)">
+                <mat-icon svgIcon="delete" /> Delete only this one
+              </button>
+            }
+            <button mat-menu-item type="button" class="danger" (click)="remove(o.plan)">
+              <mat-icon svgIcon="delete" /> {{ o.plan.repeat ? 'Delete every one' : 'Delete' }}
+            </button>
+          </mat-menu>
+        </li>
+      }
+    </ul>
+  }
+
+  <form id="plan-form" (submit)="submit($event)">
+    @if (draft().id || plans().length) {
+      <h3>{{ draft().id ? 'Edit plan' : 'Add another' }}</h3>
+    }
+
+    <div class="title-row">
+      <app-kind-picker [kind]="draft().category" (picked)="pickKind($event)" />
+      <input
+        #titleInput
+        id="plan-title"
+        class="title-input"
+        maxlength="120"
+        autocomplete="off"
+        aria-label="What’s happening?"
+        placeholder="What’s happening?"
+        [value]="draft().title"
+        (input)="setTitle(titleInput.value)"
+      />
+    </div>
+
+    <app-date-field
+      label="When"
+      [range]="true"
+      [start]="draft().start"
+      [end]="draft().end"
+      (changed)="setDates($event.start, $event.end)"
+    />
+
+    <div class="pair">
+      <app-time-field [time]="draft().time" (changed)="set('time', $event)" />
+      <div class="field">
+        <mat-icon svgIcon="bell" />
+        <label id="remind-label">Remind me</label>
+        <mat-select
+          id="plan-reminders"
+          multiple
+          panelWidth=""
+          placeholder="Never"
+          aria-labelledby="remind-label"
+          [value]="draft().reminders"
+          (valueChange)="set('reminders', $event)"
+        >
+          <mat-select-trigger>{{ reminderText() }}</mat-select-trigger>
+          <mat-optgroup
+            [label]="draft().time ? 'Counting from ' + draft().time : 'At 9:00 in the morning'"
+          >
+            @for (choice of reminderChoices(); track choice.minutes) {
+              <mat-option [value]="choice.minutes">{{ choice.name }}</mat-option>
+            }
+          </mat-optgroup>
+        </mat-select>
+      </div>
+    </div>
+
+    <mat-button-toggle-group
+      id="plan-priority"
+      aria-label="Priority"
+      hideSingleSelectionIndicator
+      [value]="draft().priority ?? null"
+      (change)="set('priority', $event.value ?? undefined)"
+    >
+      <mat-button-toggle [value]="null">No priority</mat-button-toggle>
+      @for (p of priorities; track p.value) {
+        <mat-button-toggle [value]="p.value">
+          <mat-icon svgIcon="flag" inline [style.color]="p.color" /> {{ p.name }}
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+
+    <app-tag-editor [tags]="draft().tags" (changed)="set('tags', $event)" />
+
+    <button
+      type="button"
+      class="link"
+      [attr.aria-expanded]="showMore()"
+      (click)="showMore.set(!showMore())"
+    >
+      {{ moreText() }}
+      <mat-icon svgIcon="expand" inline class="turner" />
+    </button>
+
+    @if (showMore()) {
+      <mat-button-toggle-group
+        id="plan-repeat"
+        aria-label="Repeat"
+        hideSingleSelectionIndicator
+        [value]="draft().repeat?.unit ?? null"
+        (change)="setRepeat($event.value)"
+      >
+        <mat-button-toggle [value]="null">Once</mat-button-toggle>
+        <mat-button-toggle value="week">Weekly</mat-button-toggle>
+        <mat-button-toggle value="month">Monthly</mat-button-toggle>
+        <mat-button-toggle value="year">Yearly</mat-button-toggle>
+      </mat-button-toggle-group>
+      @if (draft().repeat; as repeat) {
+        <div class="stepper">
+          <button
+            matIconButton
+            type="button"
+            aria-label="More often"
+            [disabled]="repeat.every < 2"
+            (click)="changeRepeat({ every: repeat.every - 1 })"
+          >
+            <mat-icon svgIcon="minus" />
+          </button>
+          <strong aria-live="polite">{{
+            repeatText({ unit: repeat.unit, every: repeat.every, until: null })
+          }}</strong>
+          <button
+            matIconButton
+            type="button"
+            aria-label="Less often"
+            [disabled]="repeat.every > 98"
+            (click)="changeRepeat({ every: repeat.every + 1 })"
+          >
+            <mat-icon svgIcon="add" />
+          </button>
+        </div>
+        <app-date-field
+          label="Until"
+          clearText="For ever"
+          [start]="repeat.until"
+          (changed)="changeRepeat({ until: $event.start })"
+          (cleared)="changeRepeat({ until: null })"
+        />
+      }
+
+      <div class="steps">
+        @for (step of draft().steps; track $index; let i = $index) {
+          <div>
+            <input
+              #text
+              [value]="step.text"
+              [attr.aria-label]="'Checklist item ' + (i + 1)"
+              (change)="renameStep(i, text.value)"
+            />
+            <button
+              matIconButton
+              type="button"
+              (click)="dropStep(i)"
+              [attr.aria-label]="'Remove ' + step.text"
+            >
+              <mat-icon svgIcon="close" />
+            </button>
+          </div>
+        }
+        <input
+          #newStep
+          id="plan-step"
+          placeholder="Add to the checklist"
+          aria-label="Add to the checklist"
+          (keydown.enter)="addStep(newStep, $event)"
+          (blur)="addStep(newStep)"
+        />
+      </div>
+
+      <mat-slide-toggle
+        id="plan-countdown"
+        hideIcon
+        [checked]="draft().countdown"
+        (change)="set('countdown', $event.checked)"
+      >
+        Count down to it at the top
+      </mat-slide-toggle>
+    }
+
+    <div class="field grows">
+      <mat-icon svgIcon="notes" />
+      <textarea
+        #notes
+        id="plan-notes"
+        cdkTextareaAutosize
+        cdkAutosizeMaxRows="8"
+        rows="1"
+        aria-label="Notes"
+        placeholder="Notes"
+        [value]="draft().notes"
+        (input)="set('notes', notes.value)"
+      ></textarea>
+    </div>
+  </form>
+</div>
+
+<div class="actions">
+  <button matButton="filled" type="submit" form="plan-form">
+    {{ draft().id ? 'Save changes' : 'Add plan' }}
+  </button>
+  @if (draft().id) {
+    <button matButton type="button" (click)="cancel()">Cancel</button>
+  }
+</div>

@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**", "!/_/**"],
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js",
+          "/media/**",
+          "/models/*.glb",
+          "/toys/**",
+          "/icons/icon-192.png",
+          "/sounds/*.mp3",
+          "!/sounds/{winter,spring,summer,autumn,night,rain}.mp3"
+        ]
+      }
+    },
+    {
+      "name": "background-sounds",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": { "files": ["/sounds/**"] }
+    }
+  ]
+}

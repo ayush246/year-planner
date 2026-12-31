@@ -42,3 +42,18 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Uncompressed Blender output
+public/models/*.raw.glb
+__pycache__/
+
+# Plans on the sync server
+/server/pb_data
+
+# Browser tests
+/test-results
+/playwright-report
+
+# Desktop app
+/src-tauri/target
+/src-tauri/gen/schemas
