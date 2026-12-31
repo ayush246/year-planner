@@ -44,6 +44,43 @@ test.describe('with movement', () => {
     await expect(page.locator('app-day-panel')).toHaveCount(0);
   });
 
+  test('the scenery keeps moving while a month opens', async ({ planner, page }) => {
+    // Notes when the shaders are told a new time, which is what sways the trees.
+    await page.addInitScript(() => {
+      const gl = WebGL2RenderingContext.prototype;
+      const { getUniformLocation, uniform1f } = gl;
+      const clocks = new WeakSet<WebGLUniformLocation>();
+      const ticks: number[] = [];
+      Object.assign(window, { ticks });
+      gl.getUniformLocation = function (program, name) {
+        const place = getUniformLocation.call(this, program, name);
+        if (place && /time/i.test(name)) clocks.add(place);
+        return place;
+      };
+      gl.uniform1f = function (place, value) {
+        if (place && clocks.has(place)) ticks.push(value);
+        uniform1f.call(this, place, value);
+      };
+    });
+    await planner.open('samples');
+    await page.waitForTimeout(2500);
+    await page.click('nav button:nth-child(4)');
+    // Counted in frames rather than in time, so that a slow computer doesn't matter.
+    const longest = await page.evaluate(async () => {
+      const { ticks } = window as unknown as { ticks: number[] };
+      const end = performance.now() + 3000;
+      let [still, most, last] = [0, 0, ticks.at(-1)];
+      while (performance.now() < end) {
+        await new Promise(requestAnimationFrame);
+        still = ticks.at(-1) === last ? still + 1 : 0;
+        last = ticks.at(-1);
+        most = Math.max(most, still);
+      }
+      return ticks.length ? most : Infinity;
+    });
+    expect(longest, 'frames in a row without movement').toBeLessThan(12);
+  });
+
   test('reset view straightens the month, then goes back to the year', async ({
     planner,
     page,

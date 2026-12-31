@@ -72,7 +72,7 @@ test('weather is asked for only once a town is chosen', async ({ page, planner }
   await expect
     .poll(async () => (await planner.saved())['town'])
     .toEqual({ name: 'Porto', latitude: 41.1, longitude: -8.6 });
-  await page.click('text=Close');
+  await page.click('app-dialog-head [aria-label="Close"]');
   await expect(planner.panel.locator('.weather-note')).toHaveText(/Rain, 1° to 6°/);
   // Only the rounded position goes out.
   expect(asked.at(-1)).toContain('latitude=41.1&longitude=-8.6');
@@ -86,12 +86,13 @@ test('sound effects can be turned off', async ({ page, planner }) => {
   await expect.poll(() => sounds.length).toBeGreaterThan(0);
 
   await planner.menu('Settings');
+  await page.click('#settings-media');
   await page.click('#set-sounds button');
   await expect.poll(async () => (await planner.saved())['sounds']).toBe(false);
   await page.click('mat-button-toggle:has-text("Quiet") button');
   await expect.poll(() => sounds.some((s) => s.includes('spring'))).toBe(true);
   const effects = sounds.length;
-  await page.click('text=Close');
+  await page.click('app-dialog-head [aria-label="Close"]');
   await page.click('nav button >> nth=4');
   await page.waitForTimeout(400);
   expect(sounds.length).toBe(effects);

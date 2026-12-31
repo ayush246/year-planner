@@ -211,7 +211,8 @@ export class YearScene {
   private dwell: { month: number; since: number } | null = null;
   private startTime: number | null = null;
   private lastTime = 0;
-  private lastDraw = 0;
+  /** When the scenery last moved on. Not every frame that is drawn does that. */
+  private lastStep = 0;
   private lastInput = 0;
   private dirty = true;
   private placed = false;
@@ -1118,14 +1119,10 @@ export class YearScene {
 
     // While only the scenery is moving, half the frames are enough.
     const lively = !this.motion.matches && time - this.lastInput < REST_MS;
-    if (!this.dirty && !this.moving && (!lively || time - this.lastDraw < 30)) {
-      this.animate(time, dt, false);
-      if (!this.dirty) return;
-    } else {
-      this.animate(time, dt, lively);
-    }
+    const due = lively && (this.dirty || this.moving || time - this.lastStep >= 30);
+    this.animate(time, dt, due);
+    if (!due && !this.dirty && !this.moving) return;
     this.dirty = false;
-    this.lastDraw = time;
     this.aimSun();
     if (this.effects) {
       const open = this.view.month === null ? 0 : this.boards[this.view.month].open;
@@ -1162,7 +1159,8 @@ export class YearScene {
     this.scene.environmentIntensity = 0.5 - 0.25 * night;
 
     if (lively) {
-      const step = Math.min(0.1, (time - this.lastDraw) / 1000);
+      const step = Math.min(0.1, (time - this.lastStep) / 1000);
+      this.lastStep = time;
       this.clock += step;
       this.world.time.value = this.clock;
       const overview = this.view!.month === null;

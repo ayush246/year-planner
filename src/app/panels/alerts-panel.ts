@@ -22,6 +22,8 @@ const SNOOZES = [
     @switch (reminders.permission()) {
       @case ('default') {
         <div class="ask">
+          <img src="art/bell.webp" alt="" width="104" height="104" />
+          <strong>Never miss a plan</strong>
           <p>Get a notification on this device when a reminder is due.</p>
           <button matButton="filled" type="button" (click)="reminders.askPermission()">
             Turn on notifications
@@ -77,7 +79,13 @@ const SNOOZES = [
         <button type="button" class="link" (click)="reminders.dismissAll()">Dismiss all</button>
       }
     } @else {
-      <p class="empty">No reminders waiting.</p>
+      <p class="all-clear">
+        <img src="art/clear.webp" alt="" width="56" height="56" />
+        <span>
+          <strong>All caught up</strong>
+          <small>No reminders waiting.</small>
+        </span>
+      </p>
     }
 
     <h3>The next 30 days</h3>

@@ -246,6 +246,25 @@ export class App {
         return `Plans in ${this.year()}`;
     }
   });
+  /** The island beside the heading of a day. */
+  protected readonly panelMonth = computed(() =>
+    this.panel() === 'day' && this.selected() ? parts(this.selected()!).month + 1 : null,
+  );
+  protected readonly panelAbout = computed(() => {
+    const day = this.selected();
+    switch (this.panel()) {
+      case 'day':
+        return day ? daysAway(day, this.today()) : '';
+      case 'notices':
+        return 'For everything that has no date';
+      case 'alerts':
+        return 'What is due, and what is coming';
+      case 'themes':
+        return 'Colours for the calendar and everything around it';
+      default:
+        return 'Filter by kind or tag, and open any plan';
+    }
+  });
   protected readonly announcement = computed(() => {
     const day = this.selected();
     if (day) return `${formatDay(day, true)}, ${this.plansOn(day).length} plans`;
@@ -426,6 +445,11 @@ export class App {
     this.goToYear(this.year() + by);
   }
 
+  /** Material calls whatever drops down a menu; this one holds a calendar. */
+  protected pickerIsNoMenu(panelId: string): void {
+    document.getElementById(panelId)?.setAttribute('role', 'dialog');
+  }
+
   protected openMonth(month: number): void {
     this.month.set(month);
     this.selected.set(null);
@@ -601,17 +625,29 @@ export class App {
 
   protected async openSettings(): Promise<void> {
     const { SettingsDialog } = await import('./panels/settings-dialog');
-    this.dialog.open(SettingsDialog, { width: '480px', autoFocus: 'dialog' });
+    this.dialog.open(SettingsDialog, {
+      width: '760px',
+      maxWidth: 'calc(100vw - 24px)',
+      autoFocus: 'dialog',
+    });
   }
 
   protected async openSync(): Promise<void> {
     const { SyncDialog } = await import('./panels/sync-dialog');
-    this.dialog.open(SyncDialog, { width: '460px', autoFocus: 'dialog' });
+    this.dialog.open(SyncDialog, {
+      width: '780px',
+      maxWidth: 'calc(100vw - 24px)',
+      autoFocus: 'dialog',
+    });
   }
 
   protected async openShortcuts(): Promise<void> {
     const { ShortcutsDialog } = await import('./panels/shortcuts-dialog');
-    this.dialog.open(ShortcutsDialog, { width: '440px', autoFocus: 'dialog' });
+    this.dialog.open(ShortcutsDialog, {
+      width: '760px',
+      maxWidth: 'calc(100vw - 24px)',
+      autoFocus: 'dialog',
+    });
   }
 
   // The toy tray

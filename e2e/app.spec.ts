@@ -4,6 +4,7 @@ import { expect, NOW, test } from './planner';
 test('files go out and come back in', async ({ planner, page }, info) => {
   await planner.open();
   await planner.menu('Settings');
+  await page.click('#settings-files');
   const save = async (button: string) => {
     const [file] = await Promise.all([
       page.waitForEvent('download'),
@@ -30,7 +31,7 @@ test('files go out and come back in', async ({ planner, page }, info) => {
   await expect(page.locator('mat-snack-bar-container')).toContainText('Nothing was changed');
   expect(await count()).toBe(4);
   await page.setInputFiles('#backup-file', backup);
-  await expect(page.locator('mat-snack-bar-container')).toContainText('Restored 4 plans');
+  await expect(page.locator('mat-snack-bar-container').last()).toContainText('Restored 4 plans');
 });
 
 test('holidays of the chosen country', async ({ planner, page }) => {
@@ -46,7 +47,7 @@ test('holidays of the chosen country', async ({ planner, page }) => {
   await country.fill('zzz');
   await page.click('app-settings-dialog h2');
   await expect(country).toHaveValue('India');
-  await page.click('app-settings-dialog button:has-text("Close")');
+  await page.click('app-dialog-head [aria-label="Close"]');
   await page.click('[aria-label="Next year"]');
   await page.click('nav button:nth-child(2)');
   await page.click('h1 button');

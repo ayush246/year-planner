@@ -79,9 +79,18 @@ const MOST = 8;
           }
         </div>
       } @empty {
-        <p class="empty">Nothing found for “{{ text() }}”.</p>
+        <div class="nothing">
+          <img src="art/search.webp" alt="" width="150" height="150" />
+          <strong>Nothing found for “{{ text() }}”</strong>
+          <p>Try another word, or type a plan in the bar at the top.</p>
+        </div>
       }
     </div>
+    <p class="palette-foot" aria-hidden="true">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> Move</span>
+      <span><kbd>Enter</kbd> Choose</span>
+      <span class="count">{{ entries().length }} results</span>
+    </p>
   `,
 })
 export class CommandPalette implements AfterViewInit {

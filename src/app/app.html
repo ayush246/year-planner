@@ -10,6 +10,7 @@
 @if (sceneState() !== 'ready') {
   <div class="stage-note">
     @if (sceneState() === 'loading') {
+      <img src="icons/icon-192.png" alt="" width="96" height="96" />
       <p>Building your year…</p>
       <mat-progress-bar [mode]="loaded() ? 'determinate' : 'indeterminate'" [value]="loaded()" />
     } @else {
@@ -33,6 +34,7 @@
     <h1>
       <button
         #goTo="matMenuTrigger"
+        (menuOpened)="pickerIsNoMenu(goToMenu.panelId)"
         type="button"
         [matMenuTriggerFor]="goToMenu"
         matTooltip="Go to a date"
@@ -41,7 +43,7 @@
         {{ year() }}
       </button>
     </h1>
-    <mat-menu #goToMenu="matMenu" class="picker-menu">
+    <mat-menu #goToMenu="matMenu" class="picker-menu" aria-label="Go to a date">
       <ng-template matMenuContent>
         <div (click)="$event.stopPropagation()" (keydown)="keepFromMenu($event)">
           <app-date-picker
@@ -110,12 +112,14 @@
       [attr.aria-pressed]="panel() === 'alerts'"
       (click)="togglePanel('alerts')"
     >
-      <mat-icon
-        svgIcon="bell"
+      <!-- The button's own label has the number too. -->
+      <span
+        class="bell"
         [matBadge]="reminders.due().length"
         [matBadgeHidden]="!reminders.due().length"
-        aria-hidden="false"
-      />
+      >
+        <mat-icon svgIcon="bell" />
+      </span>
     </button>
     <button
       matIconButton
@@ -286,7 +290,11 @@
   sceneState() === 'ready'
 ) {
   <section class="welcome card">
-    <p>Drag a toy onto a day to make your first plan.</p>
+    <img src="art/agenda.webp" alt="" width="84" height="84" />
+    <div>
+      <h2>Plan your {{ year() }}</h2>
+      <p>Drag a toy onto a day to make your first plan.</p>
+    </div>
     <button matButton="tonal" (click)="loadSamples()">Show sample plans</button>
   </section>
 }
@@ -294,7 +302,13 @@
 @if (panel(); as open) {
   <aside [attr.aria-label]="panelTitle()">
     <div class="panel-head">
-      <h2>{{ panelTitle() }}</h2>
+      @if (panelMonth(); as month) {
+        <img [src]="'art/month-' + month + '.webp'" alt="" width="52" height="52" />
+      }
+      <div>
+        <h2>{{ panelTitle() }}</h2>
+        <p>{{ panelAbout() }}</p>
+      </div>
       <button matIconButton (click)="closePanel()" aria-label="Close panel">
         <mat-icon svgIcon="close" />
       </button>
@@ -341,9 +355,11 @@
       matRipple
       (click)="openMonth(i)"
       [attr.aria-current]="month() === i || null"
-      [attr.aria-label]="strip.name + ', ' + strip.count + ' plans'"
     >
-      {{ strip.name.slice(0, 3) }}
+      <span aria-hidden="true">{{ strip.name.slice(0, 3) }}</span>
+      <span class="sr-only">
+        {{ strip.name }}, {{ strip.count }} {{ strip.count === 1 ? 'plan' : 'plans' }}
+      </span>
       <span class="strip">
         @for (bar of strip.bars; track $index) {
           <i

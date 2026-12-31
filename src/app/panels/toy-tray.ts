@@ -14,7 +14,7 @@ const DRAG_SLOP = 6;
 @Component({
   selector: 'app-toy-tray',
   imports: [MatTooltipModule],
-  host: { role: 'group', 'aria-label': 'Add a plan' },
+  host: { role: 'region', 'aria-label': 'Add a plan' },
   template: `
     <h2 class="wide">Drag onto a day</h2>
     @for (c of categories; track c.id) {

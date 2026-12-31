@@ -1,8 +1,9 @@
 """Builds every model in the planner.
 
-  blender --background --factory-startup --python blender/build.py -- [--preview sheet.png]
+  blender --background --factory-startup --python blender/build.py -- [--preview sheet.png | --art name,name | --art all]
 
-Writes tmp/world.raw.glb (compressed afterwards, see package.json) and public/toys/*.png.
+Writes tmp/world.raw.glb (compressed afterwards, see package.json), public/toys/*.png and public/art/*.webp.
+With --art, only those pictures of art.py are made; the islands are called months.
 """
 import math
 import os
@@ -10,10 +11,12 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Euler, Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from art import ART  # noqa: E402
 from kit import TAU, Model, rgb  # noqa: E402
 
 PUBLIC = os.path.join(HERE, "..", "public")
@@ -32,6 +35,9 @@ GROUNDS = [
     ("#83ab62", "#628a48"), ("#78a35e", "#587f44"), ("#ead6a6", "#d4b67e"), ("#a9b069", "#868e4f"),
     ("#b0a965", "#8c8549"), ("#cf9a4c", "#ad7836"), ("#b98a5a", "#946a42"), ("#f1f6fe", "#d0dff2"),
 ]
+
+# The colour of each month in the app
+PAGES = ("#3f6fb5", "#5f6cb8", "#34897a", "#46906a", "#6f9a4b", "#c29c3a", "#d08c3c", "#c9743f", "#b95a41", "#a34a53", "#7f5c8e", "#41629f")
 
 
 # Ground
@@ -1727,16 +1733,41 @@ def app_icon(m):
         leafy(m, 0, 0, 1.0, "#f58fb8")
 
 
+def month_page(m, color, first):
+    """A calendar for the pictures of the islands; in the app the scene draws its own."""
+    m.box(color, (7.5, 6.05, 0.22), (0, 0.12, 0), bevel=0.1, vary=0, grad=0.05)
+    for day in range(30):
+        row, column = divmod(first + day, 7)
+        if row < 5:
+            planned = day in (4, 11, 12, 22)
+            m.box(color if planned else "#e8e6df", (0.86, 0.8, 0.2), (column - 3, 1.85 - row, 0.2), bevel=0.06, vary=0.01, grad=0.22)
+
+
+SCENES = [january, february, march, april, may, june, july, august, september, october, november, december]
+
+
+def month(i):
+    m = Model(f"month_{i}", 40 + i)
+    island(m, *GROUNDS[i], icy=i in (0, 1, 11))
+    SCENES[i](m)
+    return m
+
+
 def main():
+    if "--art" in ARGS:
+        names = ARGS[ARGS.index("--art") + 1].split(",")
+        shoot = None
+        if "months" in names or "all" in names:
+            islands = [month(i).build() for i in range(12)]
+            shoot = studio()
+            month_pictures(islands, shoot)
+        return pictures(names, shoot)
     MONTHS = "January February March April May June July August September October November December".split()
-    SCENES = [january, february, march, april, may, june, july, august, september, october, november, december]
     TOYS = {name[4:]: make for name, make in globals().items() if name.startswith("toy_")}
     made, toys, islands = [], [], []
 
-    for i, scene in enumerate(SCENES):
-        m = Model(f"month_{i}", 40 + i)
-        island(m, *GROUNDS[i], icy=i in (0, 1, 11))
-        scene(m)
+    for i in range(12):
+        m = month(i)
         islands.append(m.build())
         made += halos(m, i)
         sign = Model(f"sign_{i}")
@@ -1797,49 +1828,138 @@ def main():
     render(everything, toys, islands)
 
 
-def render(everything, toys, islands):
+def studio():
+    """Light and camera for every picture. Returns what points the camera, and the ground for shadows."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 64
+    try:
+        settings = bpy.context.preferences.addons["cycles"].preferences
+        settings.compute_device_type = "OPTIX"
+        settings.get_devices()
+        for device in settings.devices:
+            device.use = device.type == "OPTIX"
+        scene.cycles.device = "GPU"
+    except (KeyError, TypeError):
+        print("no fast graphics card, rendering on the processor")
+    scene.cycles.samples = 160
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = "Standard"
     scene.world = scene.world or bpy.data.worlds.new("World")
     scene.world.use_nodes = True
     back = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND")
-    back.inputs[0].default_value, back.inputs[1].default_value = (0.86, 0.92, 1, 1), 0.62
-    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy, sun.data.angle = 2.0, 0.5
-    sun.rotation_euler = (0.7, -0.45, 0)
+    back.inputs[0].default_value, back.inputs[1].default_value = (0.9, 0.94, 1, 1), 0.62
+    # A satin coat, which the models in the scene don't have.
+    for name in ("paint", "leaf"):
+        shader = next(n for n in bpy.data.materials[name].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        shader.inputs["Roughness"].default_value = 0.42
+        shader.inputs["Coat Weight"].default_value = 0.3 if name == "paint" else 0
+        shader.inputs["Coat Roughness"].default_value = 0.22
+    # A warm sun from the left and a cool one from behind, which draws the edges.
+    for energy, angle, turn, color in ((2.1, 0.45, (0.7, -0.5, 0), (1, 0.97, 0.92)), (0.8, 0.6, (-0.9, 0.7, 0), (0.85, 0.92, 1))):
+        sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+        sun.data.energy, sun.data.angle, sun.data.color, sun.rotation_euler = energy, angle, color, turn
+        bpy.context.collection.objects.link(sun)
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
-    bpy.context.collection.objects.link(sun)
     bpy.context.collection.objects.link(camera)
     scene.camera = camera
     camera.data.type = "ORTHO"
-    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = True
 
-    def aim(target, direction, size, width, height):
-        camera.location = Vector(target) + Vector(direction) * 60
-        camera.rotation_euler = (-Vector(direction)).to_track_quat("-Z", "Y").to_euler()
+    def shoot(path, target, direction, size, width, height):
+        direction = Vector(direction).normalized()
+        camera.location = Vector(target) + direction * 60
+        camera.rotation_euler = (-direction).to_track_quat("-Z", "Y").to_euler()
         camera.data.ortho_scale = size
         scene.render.resolution_x, scene.render.resolution_y = width, height
+        form = scene.render.image_settings
+        form.file_format = "WEBP" if path.endswith("webp") else "PNG"
+        form.color_mode, form.quality = "RGBA", 88
+        scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
 
-    scene.render.film_transparent = True
+    return shoot
+
+
+def fade(path):
+    """Lets a picture's shadow run out before its edge, where it would show as a box."""
+    image = bpy.data.images.load(path)
+    width, height = image.size
+    pixels = np.empty(width * height * 4, dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(height, width, 4)
+    x, y = np.meshgrid((np.arange(width) + 0.5) / width, (np.arange(height) + 0.5) / height)
+    room = np.clip(np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)) / 0.17, 0, 1)
+    room = room * room * (3 - 2 * room)
+    # Shadows are black and see-through; the thing itself is left alone.
+    alpha = pixels[..., 3]
+    solid = np.clip((np.maximum(alpha, pixels[..., :3].max(axis=2) * 3) - 0.5) / 0.35, 0, 1)
+    pixels[..., 3] = alpha * (solid + (1 - solid) * room)
+    image.pixels.foreach_set(pixels.ravel())
+    image.save(filepath=path, quality=88)
+    bpy.data.images.remove(image)
+
+
+def month_pictures(islands, shoot):
+    for thing in islands:
+        thing.hide_render = True
+    for i, thing in enumerate(islands):
+        m = Model("page")
+        month_page(m, PAGES[i], (i * 3 + 2) % 5)
+        page = m.build(reach=0.4)
+        thing.hide_render = False
+        shoot(os.path.join(PUBLIC, "art", f"month-{i + 1}.webp"), (0, 1.35, 0.4), (0.2, -0.72, 0.58), 12.3, 480, 480)
+        thing.hide_render = page.hide_render = True
+
+
+def pictures(names, shoot=None):
+    """The set of art.py, each on its own with a soft shadow under it."""
+    made = []
+    for make, view in ART.items():
+        name = make.__name__.replace("_", "-")
+        if name not in names and "all" not in names:
+            continue
+        m = Model(name)
+        m.rims = True
+        make(m, FONT) if make.__name__ == "keyboard" else make(m)
+        made.append((m.build(reach=0.6, rays=48), view))
+    shoot = shoot or studio()
+    bpy.ops.mesh.primitive_plane_add(size=30)
+    ground = bpy.context.object
+    ground.is_shadow_catcher = True
+    # From nearly overhead, so that the shadows stay inside the picture.
+    lights = [thing for thing in bpy.data.objects if thing.type == "LIGHT"]
+    lights[0].rotation_euler, lights[0].data.angle = (0.42, -0.24, 0), 0.9
+    lights[1].rotation_euler, lights[1].data.energy = (0.95, -0.55, 0), 0.7
+    lights[1].data.use_shadow = False
+    for thing, _ in made:
+        thing.hide_render = True
+    for thing, (target, size, (width, height)) in made:
+        thing.hide_render = False
+        path = os.path.join(PUBLIC, "art", thing.name + ".webp")
+        shoot(path, target, (0.3, -0.84, 0.42), size, width, height)
+        fade(path)
+        thing.hide_render = True
+    ground.hide_render = True
+
+
+def render(everything, toys, islands):
+    scene = bpy.context.scene
+    shoot = studio()
     for toy in toys:
         for thing in everything:
             thing.hide_render = thing is not toy and toy not in (thing.parent, thing.parent and thing.parent.parent)
-        aim((0, 0, 0.31), (0.25, -0.85, 0.45), 0.86, 176, 176)
-        scene.render.filepath = os.path.join(PUBLIC, "toys", toy.name.replace("toy_", "") + ".png")
-        bpy.ops.render.render(write_still=True)
+        shoot(os.path.join(PUBLIC, "toys", toy.name.replace("toy_", "") + ".png"), (0, 0, 0.31), (0.25, -0.85, 0.45), 0.86, 176, 176)
 
     m = Model("icon")
     app_icon(m)
     icon = m.build(reach=0.8, rays=64)
     for thing in everything:
         thing.hide_render = True
-    aim((0, 0, 0.5), (0.32, -0.8, 0.5), 2.05, 1024, 1024)
-    scene.render.filepath = os.path.join(PUBLIC, "icons", "icon.png")
-    bpy.ops.render.render(write_still=True)
+    shoot(os.path.join(PUBLIC, "icons", "icon.png"), (0, 0, 0.5), (0.32, -0.8, 0.5), 2.05, 1024, 1024)
     icon.hide_render = True
+
+    month_pictures(islands, shoot)
+    pictures(["all"], shoot)
 
     if "--preview" in ARGS:
         scene.render.film_transparent = False
@@ -1856,9 +1976,7 @@ def render(everything, toys, islands):
         for i, thing in enumerate(islands):
             thing.matrix_world = Matrix.Translation(((i % 4) * 11, -(i // 4) * 15, 0))
         scene.cycles.samples = 20
-        aim((16.5, -14, 0), (0, -0.62, 0.78), 46, 1800, 1500)
-        scene.render.filepath = os.path.abspath(ARGS[ARGS.index("--preview") + 1])
-        bpy.ops.render.render(write_still=True)
+        shoot(os.path.abspath(ARGS[ARGS.index("--preview") + 1]), (16.5, -14, 0), (0, -0.62, 0.78), 46, 1800, 1500)
 
 
 main()

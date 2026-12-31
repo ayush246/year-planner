@@ -42,7 +42,7 @@ test('the built app opens and works without a connection', async ({ page, planne
   await page.click('[aria-label=More]');
   await page.click('[mat-menu-item]:has-text("Sync and share")');
   await expect(page.locator('#sync-address')).toHaveValue(APP.slice(0, -1));
-  await page.click('mat-dialog-actions >> text=Close');
+  await page.click('app-dialog-head [aria-label="Close"]');
 
   // Everything has been put away once the last of these is there.
   await expect

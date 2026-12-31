@@ -69,7 +69,7 @@ async function signUp({ page }: Planner, email: string): Promise<void> {
 const titles = async (planner: Planner) =>
   (await planner.saved())['plans'].map((p: { title: string }) => p.title).sort();
 const upToDate = (page: Page) => expect(page.locator('.sync-state')).toContainText('up to date');
-const close = (page: Page) => page.click('mat-dialog-actions >> text=Close');
+const close = (page: Page) => page.click('app-dialog-head [aria-label="Close"]');
 
 async function add({ page }: Planner, text: string): Promise<void> {
   await page.fill('#quick-add', text);
@@ -79,7 +79,7 @@ async function add({ page }: Planner, text: string): Promise<void> {
 test('two people share a calendar, also after being offline', async ({ browser }) => {
   const ada = await device(browser, SEED);
   await signUp(ada, 'ada@example.com');
-  await ada.page.click('text=Start');
+  await ada.page.click('.join button:has-text("Start")');
   await upToDate(ada.page);
   const code = await ada.page.locator('.share-code code').innerText();
   await close(ada.page);
@@ -89,10 +89,10 @@ test('two people share a calendar, also after being offline', async ({ browser }
   await signUp(bo, 'bo@example.com');
   await bo.page.fill('#sync-code', 'wrong');
   bo.errors.length = 0;
-  await bo.page.click('text=Join');
+  await bo.page.click('.join button:has-text("Join")');
   await expect(bo.page.locator('[role=alert]')).toContainText('No calendar has that code');
   await bo.page.fill('#sync-code', code);
-  await bo.page.click('text=Join');
+  await bo.page.click('.join button:has-text("Join")');
   await upToDate(bo.page);
   await close(bo.page);
   const shared = ['Dentist', 'Lisbon', 'Mum’s birthday', 'Yoga'];
@@ -185,7 +185,7 @@ test('a busy calendar: many join at once, and a huge note holds nothing up', asy
   const long = { ...SEED['plans'][0], id: 'long', title: 'Long', notes: 'x'.repeat(300_000) };
   const ada = await device(browser, { ...SEED, plans: [long, ...SEED['plans']] });
   await signUp(ada, 'ada2@example.com');
-  await ada.page.click('text=Start');
+  await ada.page.click('.join button:has-text("Start")');
   await expect(ada.page.locator('.sync-state')).toContainText('except for what is too long');
   const code = await ada.page.locator('.share-code code').innerText();
 
@@ -218,7 +218,7 @@ test('a busy calendar: many join at once, and a huge note holds nothing up', asy
 test('a device with full storage deletes nothing from the calendar', async ({ browser }) => {
   const ada = await device(browser, SEED);
   await signUp(ada, 'ada3@example.com');
-  await ada.page.click('text=Start');
+  await ada.page.click('.join button:has-text("Start")');
   await upToDate(ada.page);
   const code = await ada.page.locator('.share-code code').innerText();
   await close(ada.page);
@@ -241,7 +241,7 @@ test('a device with full storage deletes nothing from the calendar', async ({ br
     localStorage['ballast'] = ballast.slice(1100);
   });
   await bo.page.fill('#sync-code', code);
-  await bo.page.click('text=Join');
+  await bo.page.click('.join button:has-text("Join")');
   await upToDate(bo.page);
   await bo.page.waitForTimeout(500);
   expect(await titles(bo)).toEqual([]);

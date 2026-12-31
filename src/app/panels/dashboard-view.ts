@@ -26,55 +26,65 @@ const SHADES = [1, 2, 3, 5];
 @Component({
   selector: 'app-dashboard-view',
   imports: [MatButtonModule, MatIconModule],
-  host: { class: 'workspace' },
+  host: { class: 'workspace', role: 'main', 'aria-label': 'Dashboard' },
   template: `
     @let facts = this.facts();
-    <div class="workspace-head">
-      <div>
-        <h2>Dashboard</h2>
-        <p>
-          @if (facts.progress === 0) {
-            {{ year() }} hasn’t started yet
-          } @else if (facts.progress === 1) {
-            {{ year() }} is over
-          } @else {
-            {{ percent(facts.progress) }} of {{ year() }} has gone, {{ facts.daysLeft }}
-            {{ facts.daysLeft === 1 ? 'day' : 'days' }} to go
-          }
-        </p>
-      </div>
-      <button matButton="outlined" type="button" (click)="exportCsv.emit()">
-        <mat-icon svgIcon="download" /> Export CSV
-      </button>
-      <button matButton="outlined" type="button" (click)="print.emit()">
-        <mat-icon svgIcon="print" /> Print
-      </button>
-    </div>
-
     <div class="dashboard">
+      <div class="hero">
+        <div class="hero-text">
+          <h2>Dashboard</h2>
+          <p class="hero-date">{{ dateLine() }}</p>
+          <div class="hero-progress" aria-hidden="true">
+            <i [style.width.%]="facts.progress * 100"></i>
+          </div>
+          <p>
+            @if (facts.progress === 0) {
+              {{ year() }} hasn’t started yet
+            } @else if (facts.progress === 1) {
+              {{ year() }} is over
+            } @else {
+              {{ percent(facts.progress) }} of {{ year() }} has gone, {{ facts.daysLeft }}
+              {{ facts.daysLeft === 1 ? 'day' : 'days' }} to go
+            }
+          </p>
+          <div class="hero-actions">
+            <button matButton="outlined" type="button" (click)="exportCsv.emit()">
+              <mat-icon svgIcon="download" /> Export CSV
+            </button>
+            <button matButton="outlined" type="button" (click)="print.emit()">
+              <mat-icon svgIcon="print" /> Print
+            </button>
+          </div>
+        </div>
+        <img class="hero-insights wide" src="art/insights.webp" alt="" width="260" height="208" />
+        <img [src]="'art/month-' + heroMonth() + '.webp'" alt="" width="230" height="230" />
+      </div>
+
       <dl class="figures">
         <div>
-          <dt>Plans</dt>
+          <dt><img src="art/fact-plans.webp" alt="" width="52" height="52" />Plans</dt>
           <dd>{{ facts.total }}</dd>
           <dd class="note">{{ facts.done }} done</dd>
         </div>
         <div>
-          <dt>Days booked</dt>
+          <dt><img src="art/fact-days.webp" alt="" width="52" height="52" />Days booked</dt>
           <dd>{{ facts.busyDays }}</dd>
           <dd class="note">{{ percent(facts.busyDays / facts.days) }} of the year</dd>
         </div>
         <div>
-          <dt>High priority</dt>
+          <dt><img src="art/fact-urgent.webp" alt="" width="52" height="52" />High priority</dt>
           <dd>{{ urgent() }}</dd>
           <dd class="note">still open, next 12 months</dd>
         </div>
         <div>
-          <dt>Clashes</dt>
+          <dt><img src="art/fact-clashes.webp" alt="" width="52" height="52" />Clashes</dt>
           <dd>{{ clashes().length }}</dd>
           <dd class="note">next 12 months</dd>
         </div>
         <div>
-          <dt>Longest free stretch</dt>
+          <dt>
+            <img src="art/fact-free.webp" alt="" width="52" height="52" />Longest free stretch
+          </dt>
           @if (facts.free; as free) {
             <dd>{{ free.length }} {{ free.length === 1 ? 'day' : 'days' }}</dd>
             <dd class="note">
@@ -154,7 +164,11 @@ const SHADES = [1, 2, 3, 5];
               </button>
             </li>
           } @empty {
-            <li class="empty">Nothing in the next three months.</li>
+            <li class="nothing">
+              <img src="art/agenda.webp" alt="" width="150" height="150" />
+              <strong>Nothing in the next three months</strong>
+              <p>What you plan shows here.</p>
+            </li>
           }
         </ul>
       </section>
@@ -178,7 +192,11 @@ const SHADES = [1, 2, 3, 5];
               </button>
             </li>
           } @empty {
-            <li class="empty">No plans get in each other’s way.</li>
+            <li class="nothing">
+              <img src="art/clear.webp" alt="" width="150" height="150" />
+              <strong>Nothing to sort out</strong>
+              <p>No plans get in each other’s way.</p>
+            </li>
           }
         </ul>
         @if (clashes().length > 6) {
@@ -189,10 +207,11 @@ const SHADES = [1, 2, 3, 5];
       <section>
         <header><h3>Plans in each month</h3></header>
         <ol class="columns">
-          @for (month of facts.months; track month.name) {
+          @for (month of facts.months; track month.name; let i = $index) {
             <li [title]="month.name + ': ' + month.count">
               <span>{{ month.count || '' }}</span>
               <i [style.height.%]="(month.count / mostInMonth()) * 100"></i>
+              <img [src]="'art/month-' + (i + 1) + '.webp'" alt="" width="44" height="44" />
               <small aria-hidden="true">{{ month.name.slice(0, 3) }}</small>
               <span class="sr-only">{{ month.name }}</span>
             </li>
@@ -211,7 +230,10 @@ const SHADES = [1, 2, 3, 5];
               <strong>{{ kind.count }}</strong>
             </li>
           } @empty {
-            <li class="empty">No plans yet.</li>
+            <li class="nothing">
+              <img src="art/insights.webp" alt="" width="190" height="152" />
+              <strong>No plans yet</strong>
+            </li>
           }
         </ul>
       </section>
@@ -243,6 +265,13 @@ export class DashboardView {
   // Rounded down, so that the year isn't over before it is.
   protected readonly percent = (share: number) => `${Math.floor(share * 100)}%`;
 
+  protected readonly dateLine = computed(
+    () => `${formatDay(this.today(), true)} ${this.today().slice(0, 4)}`,
+  );
+  /** The island of this month, or the first one of another year. */
+  protected readonly heroMonth = computed(() =>
+    this.today().startsWith(`${this.year()}`) ? Number(this.today().slice(5, 7)) : 1,
+  );
   protected readonly facts = computed(() =>
     summarise(this.occurrences(), this.year(), this.today()),
   );

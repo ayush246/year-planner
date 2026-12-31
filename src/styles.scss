@@ -25,9 +25,10 @@ html {
     )
   );
 
+  // As light or as dark as it takes to be read, whatever colour a theme or a person chose.
   --mat-sys-primary: light-dark(
-    color-mix(in oklab, var(--month) 82%, #0b1730),
-    color-mix(in oklab, var(--month) 55%, #ffffff)
+    oklch(from color-mix(in oklab, var(--month) 82%, #0b1730) min(l, 0.49) c h),
+    oklch(from color-mix(in oklab, var(--month) 55%, #ffffff) max(l, 0.76) c h)
   );
   --mat-sys-on-primary: light-dark(#ffffff, #14182b);
   --mat-sys-secondary-container: light-dark(
@@ -60,7 +61,7 @@ html {
   --mat-button-toggle-height: 36px;
   --mat-button-toggle-divider-color: var(--field-line);
   --mat-button-toggle-label-text-size: 13px;
-  --mat-dialog-container-shape: 14px;
+  --mat-dialog-container-shape: 16px;
   --mat-select-trigger-text-size: 14px;
   --mat-select-trigger-text-line-height: 1.3;
   --mat-select-trigger-text-tracking: 0;
@@ -210,16 +211,17 @@ img {
 
 .stage-note {
   position: fixed;
-  top: 42%;
+  top: 32%;
   left: 24px;
   right: 24px;
-  max-width: 340px;
+  max-width: 280px;
   margin: auto;
   text-align: center;
   font-size: 15px;
+  font-weight: 550;
 
   p {
-    margin-bottom: 16px;
+    margin: 10px 0 16px;
   }
 }
 
@@ -489,13 +491,24 @@ app-toy-tray {
   translate: -50%;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   width: max-content;
   max-width: calc(100vw - 32px);
-  padding: 10px 12px 10px 20px;
+  padding: 8px 18px 8px 10px;
+
+  h2 {
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13px;
+  }
 
   button {
     flex: none;
+    margin-left: 12px;
   }
 }
 
@@ -636,19 +649,32 @@ aside {
 
 .panel-head {
   flex: none;
-  padding: 14px 18px 2px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+  min-height: 68px;
+  padding: 8px 10px 8px 18px;
+  border-bottom: 1px solid var(--line);
 
-  h2 {
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 1.1;
+  > div {
+    margin-right: auto;
   }
 
-  button {
-    margin-right: -8px;
+  h2 {
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 12.5px;
+  }
+
+  img {
+    flex: none;
+    margin: -4px 0 -4px -4px;
   }
 }
 
@@ -1147,8 +1173,19 @@ button.tag {
   }
 }
 
+.bell {
+  display: block;
+  height: 24px;
+}
+
 aside .mat-button-toggle-group.mat-button-toggle-group {
+  --mat-button-toggle-label-text-size: 12.5px;
+
   display: flex;
+
+  .mat-button-toggle-label-content.mat-button-toggle-label-content {
+    padding: 0 6px;
+  }
 
   mat-button-toggle {
     flex: 1;
@@ -1399,12 +1436,54 @@ aside .mat-button-toggle-group.mat-button-toggle-group {
 
 .ask {
   display: grid;
-  gap: 10px;
+  grid-template-columns: auto 1fr;
   justify-items: start;
-  margin: 4px 0 8px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: var(--mat-sys-secondary-container);
+  gap: 2px 14px;
+  margin: 6px 0 12px;
+  padding: 12px 16px 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+
+  img {
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+
+  strong {
+    align-self: end;
+    font-weight: 600;
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13px;
+  }
+
+  button {
+    margin-top: 8px;
+  }
+}
+
+.all-clear {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 12.5px;
+  }
 }
 
 // Date picker
@@ -1557,7 +1636,7 @@ app-date-picker {
       }
 
       &.outside {
-        color: color-mix(in oklab, currentColor 60%, transparent);
+        color: color-mix(in oklab, currentColor 70%, transparent);
       }
 
       &.holiday {
@@ -1761,14 +1840,14 @@ app-date-picker {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   gap: 4px;
-  height: 130px;
+  height: 184px;
   margin: 0;
   padding: 0;
   list-style: none;
 
   li {
     display: grid;
-    grid-template-rows: 20px 1fr 20px;
+    grid-template-rows: 20px 1fr 46px 18px;
     justify-items: center;
     font-size: 12px;
   }
@@ -1781,8 +1860,16 @@ app-date-picker {
     background: var(--mat-sys-primary);
   }
 
-  small {
+  img {
     grid-row: 3;
+    width: 44px;
+    max-width: 116%;
+    height: auto;
+    align-self: center;
+  }
+
+  small {
+    grid-row: 4;
     color: var(--mat-sys-on-surface-variant);
     font-size: 12px;
   }
@@ -1818,42 +1905,359 @@ app-date-picker {
 
 // Dialogs
 
-.settings.mat-mdc-dialog-content {
-  display: grid;
-  gap: 14px;
+app-dialog-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 14px 16px 24px;
+  border-bottom: 1px solid var(--line);
 
-  > div:not(.file-buttons) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+  h2.mat-mdc-dialog-title.mat-mdc-dialog-title {
+    padding: 0;
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13px;
+  }
+}
+
+.mat-mdc-dialog-surface.mat-mdc-dialog-surface {
+  overflow: hidden;
+  border: 1px solid light-dark(transparent, rgb(255 255 255 / 0.1));
+  box-shadow: 0 24px 70px rgb(10 16 32 / 0.32);
+}
+
+.cdk-overlay-dark-backdrop {
+  background: rgb(12 18 32 / 0.44);
+  backdrop-filter: blur(3px);
+}
+
+// Material gives these no box of their own, so that needs a stronger rule.
+app-settings-dialog.mat-mdc-dialog-component-host.mat-mdc-dialog-component-host,
+app-sync-dialog.mat-mdc-dialog-component-host.mat-mdc-dialog-component-host,
+app-shortcuts-dialog.mat-mdc-dialog-component-host.mat-mdc-dialog-component-host {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 720px);
+
+  .mat-mdc-dialog-content.mat-mdc-dialog-content {
+    max-height: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: 0;
   }
 
   h3 {
-    margin: 8px 0 0;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  small {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 12.5px;
+    font-weight: 400;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  .danger {
+    --mat-button-filled-container-color: #b3192f;
+    --mat-button-filled-label-text-color: #ffffff;
+  }
+}
+
+// A picture where there is nothing to list
+.nothing.nothing {
+  display: grid;
+  justify-items: center;
+  padding: 6px 16px 18px;
+  text-align: center;
+
+  img {
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 4px;
+  }
+
+  strong {
     font-size: 14.5px;
+    font-weight: 600;
   }
 
-  .file-buttons {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
 
-    > :last-child {
-      grid-column: 1 / -1;
+.settings.mat-mdc-dialog-content.mat-mdc-dialog-content.mat-mdc-dialog-content {
+  display: grid;
+  grid-template-columns: 204px 1fr;
+  // As high as the tallest section, so that the dialog doesn't jump.
+  flex: 0 1 auto;
+  height: 540px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.settings-nav {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 14px 10px;
+  border-right: 1px solid var(--line);
+  background: var(--page);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--mat-sys-on-surface-variant);
+    font: inherit;
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--hover);
+    }
+
+    &[aria-selected='true'] {
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-surface);
+
+      mat-icon {
+        color: var(--mat-sys-primary);
+      }
     }
   }
 
-  mat-slide-toggle {
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.settings-page {
+  padding: 8px 24px 22px;
+  overflow-y: auto;
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+
+    h3 {
+      font-size: 16px;
+    }
+
+    p {
+      color: var(--mat-sys-on-surface-variant);
+      font-size: 13px;
+    }
+
+    img {
+      flex: none;
+      width: 104px;
+      height: 104px;
+    }
+  }
+
+  app-country-field,
+  app-town-field {
     display: block;
+    margin-top: 16px;
+  }
 
-    .mdc-form-field.mdc-form-field {
-      display: flex;
-      font-size: inherit;
+  .fine {
+    margin-top: 6px;
+  }
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    font-weight: 550;
+  }
+
+  mat-button-toggle-group,
+  > button {
+    flex: none;
+  }
+}
+
+.settings-state.settings-state {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--mat-sys-secondary-container);
+
+  > mat-icon {
+    flex: none;
+    color: var(--mat-sys-primary);
+  }
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  &.settings-state small {
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.file-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border: 1px solid var(--field-line);
+    border-radius: 10px;
+    background: var(--field);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--mat-sys-primary);
+      background: var(--hover);
     }
+  }
 
-    .mdc-label.mdc-label {
+  mat-icon {
+    flex: none;
+    color: var(--mat-sys-primary);
+  }
+
+  strong,
+  small {
+    display: block;
+    font-weight: 550;
+  }
+
+  small {
+    font-weight: 400;
+  }
+}
+
+.danger-zone {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid light-dark(rgb(179 25 47 / 0.3), rgb(255 157 171 / 0.34));
+  border-radius: 10px;
+}
+
+.sync.mat-mdc-dialog-content.mat-mdc-dialog-content.mat-mdc-dialog-content {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  padding: 0;
+}
+
+.sync-side {
+  padding: 6px 26px 26px;
+  border-right: 1px solid var(--line);
+  background: var(--page);
+
+  img {
+    display: block;
+    margin: 0 auto 4px;
+  }
+
+  ul {
+    display: grid;
+    gap: 14px;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 12px;
+  }
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--mat-sys-primary);
+  }
+
+  strong,
+  small {
+    display: block;
+    line-height: 1.4;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+}
+
+.sync-main {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 22px 24px 26px;
+
+  h3 {
+    margin: 6px 0 -4px;
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13.5px;
+  }
+
+  mat-slide-toggle .mdc-form-field.mdc-form-field {
+    display: flex;
+    font-size: inherit;
+
+    .mdc-label {
       margin: 0 auto 0 0;
       padding: 0;
     }
@@ -1867,14 +2271,6 @@ app-date-picker {
     }
   }
 
-  app-town-field .fine {
-    margin-top: 6px;
-  }
-
-  a {
-    color: inherit;
-  }
-
   form {
     display: grid;
     gap: 10px;
@@ -1885,27 +2281,29 @@ app-date-picker {
     align-items: center;
   }
 
-  .sync-state {
+  .settings-state {
+    margin: 0;
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  .signed-in,
+  .share-code,
+  .sync-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    justify-content: space-between;
+    gap: 8px;
+  }
 
-    > mat-icon {
-      flex: none;
-    }
+  .sync-actions {
+    justify-content: flex-start;
+  }
 
-    strong,
-    small {
-      display: block;
-    }
-
-    strong {
-      font-size: 15px;
-    }
-
-    small {
-      font-size: 12.5px;
-    }
+  .share-code {
+    padding: 10px 10px 10px 16px;
+    border: 1px dashed var(--field-line);
+    border-radius: 10px;
   }
 
   .share-code code {
@@ -1920,29 +2318,64 @@ app-date-picker {
     color: light-dark(#a8182f, #ff9dab);
     font-weight: 600;
   }
-
-  .danger {
-    --mat-button-filled-container-color: #b3192f;
-    --mat-button-filled-label-text-color: #ffffff;
-  }
 }
 
-.shortcuts {
-  margin: 0;
+.shortcuts.mat-mdc-dialog-content.mat-mdc-dialog-content.mat-mdc-dialog-content {
+  position: relative;
+  columns: 2;
+  column-gap: 40px;
+  padding: 8px 24px 24px;
 
-  div {
-    display: grid;
-    grid-template-columns: 140px 1fr;
-    padding: 5px 0;
+  section {
+    break-inside: avoid;
+    padding-top: 14px;
   }
 
-  dt {
-    font-weight: 700;
+  h3 {
+    margin-bottom: 4px;
+  }
+
+  dl {
+    margin: 0;
+
+    div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 34px;
+      border-bottom: 1px solid var(--line);
+    }
   }
 
   dd {
+    display: flex;
+    flex: none;
+    gap: 8px;
     margin: 0;
   }
+
+  dd span {
+    display: flex;
+    gap: 4px;
+  }
+
+  kbd {
+    min-width: 26px;
+    padding: 2px 7px;
+    border-bottom-width: 2px;
+    background: var(--field);
+    color: var(--mat-sys-on-surface);
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
+.shortcuts-art {
+  display: block;
+  width: 158px;
+  height: 132px;
+  margin: 0 auto -10px;
 }
 
 // The other views, which take the place of the 3D calendar
@@ -2011,7 +2444,7 @@ app-date-picker {
   z-index: 3;
   top: 0;
   display: flex;
-  height: 46px;
+  height: 52px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -2048,10 +2481,17 @@ app-date-picker {
     // The name stays in sight while its month scrolls by.
     position: sticky;
     left: 172px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     width: max-content;
     padding: 0 8px;
     font-size: 12px;
     font-weight: 600;
+  }
+
+  img {
+    margin: -6px -2px -6px -4px;
   }
 }
 
@@ -2225,12 +2665,11 @@ app-date-picker {
   }
 }
 
-.timeline-empty {
+.timeline-empty.timeline-empty {
   position: sticky;
   left: 172px;
-  width: max-content;
-  max-width: calc(100vw - 200px);
-  padding: 8px 24px;
+  width: calc(100vw - var(--right) - 172px);
+  padding-top: 40px;
 }
 
 .dashboard {
@@ -2238,9 +2677,11 @@ app-date-picker {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
+  // Never squeezed: the banner hides what doesn't fit it.
+  grid-auto-rows: max-content;
   gap: 14px;
   min-height: 0;
-  padding: 0 20px 24px;
+  padding: 18px 20px 24px;
   overflow-y: auto;
 
   > section {
@@ -2278,6 +2719,76 @@ app-date-picker {
   }
 }
 
+.hero {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 216px;
+  padding: 0 28px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      120% 160% at 100% 0,
+      color-mix(in oklab, var(--month) 24%, transparent),
+      transparent 62%
+    ),
+    var(--panel);
+
+  img {
+    flex: none;
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13px;
+  }
+}
+
+.hero-text {
+  flex: 1;
+  padding: 20px 0;
+
+  h2 {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  .hero-date {
+    color: var(--mat-sys-on-surface);
+    font-size: 28px;
+    font-weight: 680;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+  }
+}
+
+.hero-progress {
+  max-width: 340px;
+  height: 6px;
+  margin: 12px 0 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--mat-sys-primary) 16%, transparent);
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--mat-sys-primary);
+  }
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 .figures {
   grid-column: 1 / -1;
   display: flex;
@@ -2287,8 +2798,16 @@ app-date-picker {
   background: var(--panel);
 
   > div {
+    position: relative;
     flex: 1;
-    padding: 14px 18px;
+    padding: 14px 10px 14px 78px;
+
+    img {
+      position: absolute;
+      top: 50%;
+      left: 14px;
+      translate: 0 -50%;
+    }
 
     + div {
       border-left: 1px solid var(--line);
@@ -2458,7 +2977,7 @@ app-date-picker {
   overflow: hidden;
 }
 
-app-command-palette {
+app-command-palette.mat-mdc-dialog-component-host.mat-mdc-dialog-component-host {
   display: flex;
   flex-direction: column;
   max-height: 60vh;
@@ -2534,6 +3053,30 @@ app-command-palette {
     margin: 0;
     padding: 14px 10px;
   }
+}
+
+.palette-foot {
+  flex: none;
+  display: flex;
+  gap: 16px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--page);
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 12px;
+
+  .count {
+    margin-left: auto;
+  }
+}
+
+// The pictures from Blender follow the quieter themes.
+[data-theme='studio'] img[src^='art/'] {
+  filter: saturate(0.65);
+}
+
+[data-theme='paper'] img[src^='art/'] {
+  filter: saturate(0.3) sepia(0.12);
 }
 
 // On paper
@@ -2794,5 +3337,135 @@ app-print-sheet {
   .view-tools {
     right: 8px;
     bottom: 166px;
+  }
+}
+
+@media (max-width: 759px) {
+  .settings.mat-mdc-dialog-content.mat-mdc-dialog-content.mat-mdc-dialog-content {
+    grid-template: auto 1fr / 1fr;
+    height: 70vh;
+  }
+
+  .settings-nav {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+
+    button {
+      justify-content: center;
+      padding: 0 6px;
+      font-size: 12.5px;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    mat-icon {
+      display: none;
+    }
+  }
+
+  .settings-page {
+    padding: 0 16px 18px;
+
+    > header img {
+      width: 72px;
+      height: 72px;
+    }
+  }
+
+  .setting {
+    flex-wrap: wrap;
+  }
+
+  .file-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .sync.mat-mdc-dialog-content.mat-mdc-dialog-content.mat-mdc-dialog-content {
+    grid-template-columns: 1fr;
+  }
+
+  .sync-side {
+    display: none;
+  }
+
+  .shortcuts.mat-mdc-dialog-content.mat-mdc-dialog-content.mat-mdc-dialog-content {
+    columns: 1;
+  }
+
+  .hero {
+    min-height: 0;
+    padding: 0 0 0 18px;
+
+    img {
+      width: 128px;
+      height: 128px;
+      margin-left: -20px;
+    }
+  }
+
+  .hero-text .hero-date {
+    font-size: 20px;
+  }
+
+  .dashboard {
+    padding-top: 12px;
+  }
+
+  .welcome {
+    flex-wrap: wrap;
+    justify-content: center;
+
+    img {
+      display: none;
+    }
+  }
+}
+
+// Five figures with their pictures need room.
+@media (min-width: 760px) and (max-width: 1240px) {
+  .figures > div {
+    padding-left: 14px;
+
+    img {
+      display: none;
+    }
+  }
+}
+
+// The name gives way, so that there is room to type a plan.
+@media (min-width: 760px) and (max-width: 1080px) {
+  .brand.brand {
+    gap: 0;
+    width: auto;
+    padding: 0 6px 0 14px;
+    border: 0;
+    font-size: 0;
+  }
+
+  .bar .mat-mdc-icon-button {
+    padding: 6px;
+    width: 36px;
+    height: 36px;
+  }
+
+  app-quick-bar kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  #plan-priority mat-icon {
+    display: none;
+  }
+
+  .kinds {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .sync-main .mat-button-toggle-label-content.mat-button-toggle-label-content {
+    padding: 0 4px;
   }
 }

@@ -157,7 +157,7 @@
       [value]="draft().priority ?? null"
       (change)="set('priority', $event.value ?? undefined)"
     >
-      <mat-button-toggle [value]="null">No priority</mat-button-toggle>
+      <mat-button-toggle [value]="null">None</mat-button-toggle>
       @for (p of priorities; track p.value) {
         <mat-button-toggle [value]="p.value">
           <mat-icon svgIcon="flag" inline [style.color]="p.color" /> {{ p.name }}

@@ -45,7 +45,7 @@ const down = (n: number) => Math.floor(n / STEP) * STEP;
 @Component({
   selector: 'app-timeline-view',
   imports: [MatButtonModule, MatButtonToggleModule, MatIconModule],
-  host: { class: 'workspace', '(window:resize)': 'look()' },
+  host: { class: 'workspace', role: 'main', 'aria-label': 'Timeline', '(window:resize)': 'look()' },
   template: `
     <div class="workspace-head">
       <div>
@@ -79,9 +79,14 @@ const down = (n: number) => Math.floor(n / STEP) * STEP;
       <div class="timeline-sheet" [style.width.px]="LABELS + width()">
         <div class="timeline-axis">
           <div class="timeline-corner">{{ year() }}</div>
-          @for (month of months(); track month.name) {
+          @for (month of months(); track month.name; let i = $index) {
             <div class="timeline-month" [style.width.px]="month.width">
-              <strong>{{ perDay() < 4 ? month.name.slice(0, 3) : month.name }}</strong>
+              <strong>
+                @if (month.width > 76) {
+                  <img [src]="'art/month-' + (i + 1) + '.webp'" alt="" width="30" height="30" />
+                }
+                {{ perDay() < 4 ? month.name.slice(0, 3) : month.name }}
+              </strong>
               @if (perDay() >= 20) {
                 <span class="timeline-days">
                   @for (day of month.days; track day.n) {
@@ -161,9 +166,11 @@ const down = (n: number) => Math.floor(n / STEP) * STEP;
           </div>
         </div>
         @if (!occurrences().length) {
-          <p class="empty timeline-empty">
-            No plans to show in {{ year() }}. Double-click a day to add one.
-          </p>
+          <div class="nothing timeline-empty">
+            <img src="art/schedule.webp" alt="" width="220" height="220" />
+            <strong>No plans to show in {{ year() }}</strong>
+            <p>Double-click a day to add one.</p>
+          </div>
         }
       </div>
     </div>

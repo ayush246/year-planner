@@ -1,49 +1,83 @@
 import { Component } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule } from '@angular/material/dialog';
+import { DialogHead } from './dialog-head';
 
-const SHORTCUTS: [string, string][] = [
-  ['Ctrl K', 'Every command, and every plan'],
-  ['1 2 3', 'Calendar, timeline, dashboard'],
-  ['/', 'Type a plan, or find one'],
-  ['N', 'New plan on the chosen day'],
-  ['T', 'Today'],
-  ['G', 'Go to a date'],
-  ['R', 'Reset the view'],
-  ['+ or −', 'Zoom in or out'],
-  ['← ↑ → ↓', 'Move between days, in the calendar'],
-  ['Page Up or Down', 'Month before or after'],
-  ['L', 'All plans'],
-  ['B', 'Notice board'],
-  ['A', 'Reminders'],
-  ['Y', 'Dashboard'],
-  ['C', 'Themes'],
-  ['Ctrl Z', 'Undo'],
-  ['Ctrl Shift Z', 'Redo'],
-  ['Esc', 'One step back'],
-  ['?', 'This list'],
+/** Keys pressed together are in one string, apart by spaces; other ways to the same are separate. */
+const GROUPS: { name: string; keys: [string[], string][] }[] = [
+  {
+    name: 'Plan',
+    keys: [
+      [['N'], 'New plan on the chosen day'],
+      [['/'], 'Type a plan, or find one'],
+      [['Ctrl Z'], 'Undo'],
+      [['Ctrl Shift Z'], 'Redo'],
+    ],
+  },
+  {
+    name: 'Views',
+    keys: [
+      [['1'], 'Calendar'],
+      [['2'], 'Timeline'],
+      [['3', 'Y'], 'Dashboard'],
+      [['+', '−'], 'Zoom in and out'],
+      [['R'], 'Reset the view'],
+    ],
+  },
+  {
+    name: 'Find your way',
+    keys: [
+      [['Ctrl K'], 'Every command, and every plan'],
+      [['T'], 'Today'],
+      [['G'], 'Go to a date'],
+      [['←', '↑', '→', '↓'], 'Move between days'],
+      [['Page Up', 'Page Down'], 'Month before or after'],
+      [['Esc'], 'One step back'],
+    ],
+  },
+  {
+    name: 'Panels',
+    keys: [
+      [['L'], 'All plans'],
+      [['B'], 'Notice board'],
+      [['A'], 'Reminders'],
+      [['C'], 'Themes'],
+      [['?'], 'This list'],
+    ],
+  },
 ];
 
 @Component({
   selector: 'app-shortcuts-dialog',
-  imports: [MatButtonModule, MatDialogModule],
+  imports: [DialogHead, MatDialogModule],
   template: `
-    <h2 mat-dialog-title>Keyboard shortcuts</h2>
-    <mat-dialog-content>
-      <dl class="shortcuts">
-        @for (item of shortcuts; track item[0]) {
-          <div>
-            <dt>{{ item[0] }}</dt>
-            <dd>{{ item[1] }}</dd>
-          </div>
-        }
-      </dl>
+    <app-dialog-head name="Keyboard shortcuts" about="Plan the whole year without the mouse" />
+    <mat-dialog-content class="shortcuts">
+      <img class="shortcuts-art" src="art/keyboard.webp" alt="" width="240" height="200" />
+      @for (group of groups; track group.name) {
+        <section>
+          <h3>{{ group.name }}</h3>
+          <dl>
+            @for (item of group.keys; track item[1]) {
+              <div>
+                <dt>{{ item[1] }}</dt>
+                <dd>
+                  @for (keys of item[0]; track keys) {
+                    <span>
+                      @for (key of parts(keys); track key) {
+                        <kbd>{{ key }}</kbd>
+                      }
+                    </span>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
     </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button matButton mat-dialog-close>Close</button>
-    </mat-dialog-actions>
   `,
 })
 export class ShortcutsDialog {
-  protected readonly shortcuts = SHORTCUTS;
+  protected readonly groups = GROUPS;
+  protected readonly parts = (keys: string) => (keys.startsWith('Page') ? [keys] : keys.split(' '));
 }

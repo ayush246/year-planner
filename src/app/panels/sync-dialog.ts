@@ -9,13 +9,21 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import type { ClientResponseError } from 'pocketbase';
 import { PlannerStore } from '../planner/planner.store';
 import { Calendar, SyncService } from '../planner/sync.service';
+import { DialogHead } from './dialog-head';
 
 const LOCAL_SERVER = 'http://127.0.0.1:8090';
+
+const POINTS = [
+  { icon: 'sync', name: 'Always up to date', about: 'Changes reach every device in a moment' },
+  { icon: 'group', name: 'Plan together', about: 'Share a code with family or a team' },
+  { icon: 'lock', name: 'Yours alone', about: 'Kept on your own server, and nowhere else' },
+];
 
 /** Signing in to a sync server, and choosing which calendar this device shows. */
 @Component({
   selector: 'app-sync-dialog',
   imports: [
+    DialogHead,
     MatButtonModule,
     MatButtonToggleModule,
     MatDialogModule,
@@ -25,166 +33,189 @@ const LOCAL_SERVER = 'http://127.0.0.1:8090';
     NgTemplateOutlet,
   ],
   template: `
-    <h2 mat-dialog-title>Sync and share</h2>
-    <mat-dialog-content class="settings">
-      @if (busy()) {
-        <mat-progress-bar mode="indeterminate" />
-      }
-      @if (sync.state() === 'elsewhere') {
-        <p>The planner is open in another tab, and that one does the syncing. Change it there.</p>
-      } @else if (sync.calendar(); as calendar) {
-        <p class="sync-state">
-          <mat-icon [svgIcon]="status().icon" />
-          <span>
-            <strong>{{ calendar.name }}</strong>
-            <small role="status">{{ status().text }}</small>
-          </span>
-        </p>
-        @if (sync.state() === 'signed-out') {
-          <ng-container [ngTemplateOutlet]="account" />
-        } @else {
-          <p>Anyone who joins with this code on the same server sees and can change every plan.</p>
-          <div class="share-code">
-            <code>{{ calendar.code }}</code>
-            <button matButton="tonal" type="button" (click)="copy(calendar.code)">
-              <mat-icon svgIcon="copy" /> {{ copied() ? 'Copied' : 'Copy' }}
-            </button>
-          </div>
-          @if (sync.hasAside()) {
-            <p>The plans you had before are put aside, and come back when you stop.</p>
+    <app-dialog-head
+      name="Sync and share"
+      about="One calendar, on every device and with everyone"
+    />
+    <mat-dialog-content class="sync">
+      <div class="sync-side">
+        <img src="art/sync.webp" alt="" width="240" height="240" />
+        <ul>
+          @for (point of points; track point.name) {
+            <li>
+              <mat-icon [svgIcon]="point.icon" />
+              <span>
+                <strong>{{ point.name }}</strong>
+                <small>{{ point.about }}</small>
+              </span>
+            </li>
           }
-          <div class="file-buttons">
-            <button matButton="tonal" type="button" (click)="run(() => sync.close(false))">
-              Stop on this device
-            </button>
-            @if (sure()) {
-              <button
-                matButton="filled"
-                class="danger"
-                type="button"
-                (click)="run(() => sync.close(true))"
-              >
-                Yes, leave it on all devices
+        </ul>
+      </div>
+      <div class="sync-main">
+        @if (busy()) {
+          <mat-progress-bar mode="indeterminate" />
+        }
+        @if (sync.state() === 'elsewhere') {
+          <p>The planner is open in another tab, and that one does the syncing. Change it there.</p>
+        } @else if (sync.calendar(); as calendar) {
+          <p class="settings-state sync-state">
+            <mat-icon [svgIcon]="status().icon" />
+            <span>
+              <strong>{{ calendar.name }}</strong>
+              <small role="status">{{ status().text }}</small>
+            </span>
+          </p>
+          @if (sync.state() === 'signed-out') {
+            <ng-container [ngTemplateOutlet]="account" />
+          } @else {
+            <p>
+              Anyone who joins with this code on the same server sees and can change every plan.
+            </p>
+            <div class="share-code">
+              <code>{{ calendar.code }}</code>
+              <button matButton="tonal" type="button" (click)="copy(calendar.code)">
+                <mat-icon svgIcon="copy" /> {{ copied() ? 'Copied' : 'Copy' }}
               </button>
-            } @else {
-              <button matButton="tonal" type="button" (click)="sure.set(true)">
-                Leave this calendar…
-              </button>
+            </div>
+            @if (sync.hasAside()) {
+              <p>The plans you had before are put aside, and come back when you stop.</p>
             }
-          </div>
+            <div class="sync-actions">
+              <button matButton="outlined" type="button" (click)="run(() => sync.close(false))">
+                Stop on this device
+              </button>
+              @if (sure()) {
+                <button
+                  matButton="filled"
+                  class="danger"
+                  type="button"
+                  (click)="run(() => sync.close(true))"
+                >
+                  Yes, leave it on all devices
+                </button>
+              } @else {
+                <button matButton="outlined" type="button" (click)="sure.set(true)">
+                  Leave this calendar…
+                </button>
+              }
+            </div>
+          }
+        } @else if (sync.email()) {
+          <p class="signed-in">
+            <span>Signed in as {{ sync.email() }}</span>
+            <button class="link" type="button" (click)="run(() => sync.signOut())">Sign out</button>
+          </p>
+          @if (calendars().length) {
+            <h3>Your calendars</h3>
+          }
+          @for (calendar of calendars(); track calendar.id) {
+            <button
+              class="field-button"
+              type="button"
+              (click)="run(() => sync.open(calendar, bring()))"
+            >
+              <mat-icon svgIcon="calendar" />
+              <span>{{ calendar.name }}</span>
+              <mat-icon svgIcon="next" />
+            </button>
+          }
+          <h3>Join a calendar</h3>
+          <form class="join" (submit)="join($event, code.value)">
+            <div class="field">
+              <mat-icon svgIcon="tag" />
+              <label for="sync-code">Someone’s share code</label>
+              <input #code id="sync-code" autocomplete="off" spellcheck="false" />
+            </div>
+            <button matButton="tonal" type="submit">Join</button>
+          </form>
+          @if (store.plans().length) {
+            <mat-slide-toggle
+              id="sync-bring"
+              hideIcon
+              labelPosition="before"
+              [checked]="bring()"
+              (change)="bring.set($event.checked)"
+            >
+              Add the plans on this device to a calendar I open
+            </mat-slide-toggle>
+          }
+          <h3>Start a new one</h3>
+          <form class="join" (submit)="create($event, name.value)">
+            <div class="field">
+              <mat-icon svgIcon="calendar" />
+              <label for="sync-name">Name</label>
+              <input #name id="sync-name" autocomplete="off" maxlength="60" value="Our year" />
+            </div>
+            <button matButton="filled" type="submit">Start</button>
+          </form>
+          <p>A new calendar starts with the plans on this device.</p>
+        } @else {
+          <p>
+            You need a sync server, a small program that you run yourself. The readme tells how.
+          </p>
+          <ng-container [ngTemplateOutlet]="account" />
         }
-      } @else if (sync.email()) {
-        @for (calendar of calendars(); track calendar.id) {
-          <button
-            class="field-button"
-            type="button"
-            (click)="run(() => sync.open(calendar, bring()))"
-          >
-            <mat-icon svgIcon="calendar" />
-            <span>{{ calendar.name }}</span>
-            <mat-icon svgIcon="next" />
-          </button>
+        @if (problem()) {
+          <p class="problem" role="alert">{{ problem() }}</p>
         }
-        <form class="join" (submit)="join($event, code.value)">
-          <div class="field">
-            <mat-icon svgIcon="tag" />
-            <label for="sync-code">Someone’s share code</label>
-            <input #code id="sync-code" autocomplete="off" spellcheck="false" />
-          </div>
-          <button matButton="tonal" type="submit">Join</button>
-        </form>
-        @if (store.plans().length) {
-          <mat-slide-toggle
-            id="sync-bring"
-            hideIcon
-            labelPosition="before"
-            [checked]="bring()"
-            (change)="bring.set($event.checked)"
-          >
-            Add the plans on this device to a calendar I open
-          </mat-slide-toggle>
-        }
-        <form class="join" (submit)="create($event, name.value)">
-          <div class="field">
-            <mat-icon svgIcon="calendar" />
-            <label for="sync-name">New calendar</label>
-            <input #name id="sync-name" autocomplete="off" maxlength="60" value="Our year" />
-          </div>
-          <button matButton="filled" type="submit">Start</button>
-        </form>
-        <p>A new calendar starts with the plans on this device.</p>
-      } @else {
-        <p>
-          See the same plans on all your devices, or share them with others. This needs a sync
-          server: a small program that you run yourself, so your plans stay with you. The readme
-          tells how to start it.
-        </p>
-        <ng-container [ngTemplateOutlet]="account" />
-      }
-      @if (problem()) {
-        <p class="problem" role="alert">{{ problem() }}</p>
-      }
 
-      <ng-template #account>
-        <mat-button-toggle-group
-          aria-label="Account"
-          hideSingleSelectionIndicator
-          [value]="fresh()"
-          (change)="fresh.set($event.value)"
-        >
-          <mat-button-toggle [value]="true">Create an account</mat-button-toggle>
-          <mat-button-toggle [value]="false">Sign in</mat-button-toggle>
-        </mat-button-toggle-group>
-        <form
-          id="sync-account"
-          (submit)="signIn($event, address.value, email.value, password.value)"
-        >
-          <div class="field">
-            <mat-icon svgIcon="sync" />
-            <label for="sync-address">Server address</label>
-            <input
-              #address
-              id="sync-address"
-              autocomplete="url"
-              required
-              spellcheck="false"
-              [value]="sync.address() ?? here()"
-            />
-          </div>
-          <div class="field">
-            <mat-icon svgIcon="email" />
-            <label for="sync-email">Email</label>
-            <input #email id="sync-email" type="email" autocomplete="email" required />
-          </div>
-          <div class="field">
-            <mat-icon svgIcon="lock" />
-            <label for="sync-password">Password, at least 8 characters</label>
-            <input
-              #password
-              id="sync-password"
-              type="password"
-              minlength="8"
-              required
-              [autocomplete]="fresh() ? 'new-password' : 'current-password'"
-            />
-          </div>
-          <button matButton="filled" type="submit" [disabled]="busy()">
-            {{ fresh() ? 'Create an account' : 'Sign in' }}
-          </button>
-        </form>
-      </ng-template>
+        <ng-template #account>
+          <mat-button-toggle-group
+            aria-label="Account"
+            hideSingleSelectionIndicator
+            [value]="fresh()"
+            (change)="fresh.set($event.value)"
+          >
+            <mat-button-toggle [value]="true">Create an account</mat-button-toggle>
+            <mat-button-toggle [value]="false">Sign in</mat-button-toggle>
+          </mat-button-toggle-group>
+          <form
+            id="sync-account"
+            (submit)="signIn($event, address.value, email.value, password.value)"
+          >
+            <div class="field">
+              <mat-icon svgIcon="sync" />
+              <label for="sync-address">Server address</label>
+              <input
+                #address
+                id="sync-address"
+                autocomplete="url"
+                required
+                spellcheck="false"
+                [value]="sync.address() ?? here()"
+              />
+            </div>
+            <div class="field">
+              <mat-icon svgIcon="email" />
+              <label for="sync-email">Email</label>
+              <input #email id="sync-email" type="email" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <mat-icon svgIcon="lock" />
+              <label for="sync-password">Password, at least 8 characters</label>
+              <input
+                #password
+                id="sync-password"
+                type="password"
+                minlength="8"
+                required
+                [autocomplete]="fresh() ? 'new-password' : 'current-password'"
+              />
+            </div>
+            <button matButton="filled" type="submit" [disabled]="busy()">
+              {{ fresh() ? 'Create an account' : 'Sign in' }}
+            </button>
+          </form>
+        </ng-template>
+      </div>
     </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      @if (sync.email() && !sync.calendar()) {
-        <button matButton type="button" (click)="run(() => sync.signOut())">Sign out</button>
-      }
-      <button matButton mat-dialog-close>Close</button>
-    </mat-dialog-actions>
   `,
 })
 export class SyncDialog {
   protected readonly sync = inject(SyncService);
   protected readonly store = inject(PlannerStore);
+  protected readonly points = POINTS;
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
   protected readonly sure = signal(false);

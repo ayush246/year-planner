@@ -15,6 +15,7 @@
           "/media/**",
           "/models/*.glb",
           "/toys/**",
+          "/art/**",
           "/icons/icon-192.png",
           "/sounds/*.mp3",
           "!/sounds/{winter,spring,summer,autumn,night,rain}.mp3"

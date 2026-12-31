@@ -42,6 +42,7 @@ Year Planner is a 3D calendar for the browser, the phone and the Windows desktop
 - Give plans times, tags, priorities, reminders, checklists, repeats and countdowns.
 - Tick off or skip a single day of a repeating plan.
 - Pin notices to the wagon by the tree.
+- See your next plans, clashes and free time on the dashboard.
 - Press Ctrl+K to find any command or plan, or filter the list of all plans by kind or tag.
 
 **Make it yours**
@@ -57,6 +58,10 @@ Year Planner is a 3D calendar for the browser, the phone and the Windows desktop
 |                                   Seasons, at night                                   |                                       Studio                                        |                                    Candy                                     |                                  Forest                                   |
 | :-----------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: | :-----------------------------------------------------------------------: |
 | <img src="docs/images/night.jpg" alt="The Seasons theme at night, with lanterns lit"> | <img src="docs/images/studio.jpg" alt="The Studio theme, in muted blues and greys"> | <img src="docs/images/candy.jpg" alt="The Candy theme, in pink and pastels"> | <img src="docs/images/forest.jpg" alt="The Forest theme, in deep greens"> |
+
+The pictures in the dialogs, the panels and the dashboard come from the same Blender workshop as the islands:
+
+<img src="docs/images/settings.jpg" width="900" alt="The settings, in three sections, each with a rendered picture">
 
 ## Get started
 
@@ -132,7 +137,13 @@ The browser tests use Edge; set `PW_CHANNEL=chrome` for another browser. The off
 
 ### Models, themes and sounds
 
-After changing anything in `blender`, rebuild the models with `npm run models` (about a minute). It needs Blender 5 on your PATH and writes `public/models/world.glb` and the pictures in `public/toys`. To add a kind of plan, list it in `CATEGORIES` in `src/app/planner/plans.ts`, give it words in `src/app/planner/quick-add.ts` and model it as `toy_<id>` in `blender/build.py`.
+After changing anything in `blender`, rebuild the models with `npm run models` (about a minute). It needs Blender 5 on your PATH and writes `public/models/world.glb` and the pictures in `public/toys` and `public/art`. The pictures for dialogs and panels are modelled in `blender/art.py`; to redo only some of them, name them:
+
+```bash
+blender --background --factory-startup --python blender/build.py -- --art settings,sync,months
+```
+
+To add a kind of plan, list it in `CATEGORIES` in `src/app/planner/plans.ts`, give it words in `src/app/planner/quick-add.ts` and model it as `toy_<id>` in `blender/build.py`.
 
 To see all twelve islands in one picture:
 

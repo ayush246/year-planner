@@ -149,3 +149,63 @@ test('nothing is drawn behind the other views', async ({ planner, page }) => {
   await page.keyboard.press('1');
   await expect.poll(count).toBeGreaterThan(before);
 });
+
+test('the sections of the settings can be walked with the arrow keys', async ({
+  planner,
+  page,
+}) => {
+  await planner.open();
+  await planner.menu('Settings');
+  await page.focus('#settings-general');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#settings-media')).toBeFocused();
+  await expect(page.getByRole('switch', { name: 'Sound effects' })).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('tabpanel', { name: 'Your plans' })).toContainText('Save a backup');
+});
+
+test('every picture on every screen is there, and nothing is cut off on a phone', async ({
+  planner,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await planner.open(null);
+  const whole = async (where: string) => {
+    const broken = () =>
+      page.evaluate(() =>
+        [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src),
+      );
+    await expect.poll(broken, where).toEqual([]);
+  };
+  await whole('the start');
+  for (const view of ['Timeline', 'Dashboard']) {
+    await planner.menu(view);
+    await whole(view);
+  }
+  const hero = (await page.locator('.hero').boundingBox())!;
+  const text = (await page.locator('.hero-text').boundingBox())!;
+  expect(hero.height).toBeGreaterThanOrEqual(text.height);
+  for (const panel of ['Notice board', 'Themes']) {
+    await planner.menu(panel);
+    await whole(panel);
+    await page.click('[aria-label="Close panel"]');
+  }
+  await planner.menu('Settings');
+  for (const section of ['general', 'media', 'files']) {
+    await page.click(`#settings-${section}`);
+    await whole(section);
+  }
+});
+
+test('there is room to type a plan at every width', async ({ planner, page }) => {
+  await planner.open();
+  for (const width of [320, 390, 760, 844, 1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 700 });
+    const box = (await page.locator('#quick-add').boundingBox())!;
+    expect.soft(box.width, `${width} wide`).toBeGreaterThan(130);
+    expect.soft(box.x + box.width, `${width} wide`).toBeLessThanOrEqual(width);
+    const more = (await page.locator('[aria-label=More]').boundingBox())!;
+    expect.soft(more.x + more.width, `${width} wide`).toBeLessThanOrEqual(width);
+  }
+});

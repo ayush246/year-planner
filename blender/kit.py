@@ -12,7 +12,7 @@ import bpy
 from mathutils import Euler, Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
-MATERIALS = ("paint", "glow", "water", "leaf")
+MATERIALS = ("paint", "glow", "water", "leaf", "glass")
 SHARP = math.radians(38)
 TAU = math.tau
 
@@ -36,6 +36,8 @@ def materials():
             color.layer_name = "Col"
             links.new(color.outputs["Color"], shader.inputs["Base Color"])
             shader.inputs["Roughness"].default_value = 0.15 if name == "water" else 0.6
+            if name == "glass":
+                shader.inputs["Alpha"].default_value = 0.3
             if name == "glow":
                 links.new(color.outputs["Color"], shader.inputs["Emission Color"])
                 shader.inputs["Emission Strength"].default_value = 1.0
@@ -52,6 +54,8 @@ class Model:
         self.lights, self.colors = [], []
         self.halos = []
         self.stack = [Matrix()]
+        # Whether prisms are only bevelled around their front and back; finely rounded corners need that.
+        self.rims = False
 
     # Placement
 
@@ -180,7 +184,8 @@ class Model:
             bm.faces.new((front[i], back[i], back[(i + 1) % n], front[(i + 1) % n]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if bevel:
-            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=2, profile=0.6, affect="EDGES")
+            edges = [e for e in bm.edges if not self.rims or abs(e.verts[0].co.y - e.verts[1].co.y) < 1e-6]
+            bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=3 if self.rims else 2, profile=0.6, affect="EDGES")
         self.add(bm, color, loc, rot, **kw)
 
     def puff(self, color, outline, thick, loc=(0, 0, 0), rot=(0, 0, 0), middle=(0, 0), rings=6, **kw):
@@ -243,12 +248,12 @@ class Model:
         bm.faces.new(rim)
         self.add(bm, color, loc, **kw)
 
-    def text(self, color, words, size, depth, font, weight=0.0):
+    def text(self, color, words, size, depth, font, weight=0.0, bevel=0.015):
         curve = bpy.data.curves.new("text", "FONT")
         curve.body, curve.size, curve.font = words, size, font
         curve.align_x = "CENTER"
         curve.extrude, curve.offset = depth, weight
-        curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = 0.015, 1, 5
+        curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = bevel, 1, 5
         holder = bpy.data.objects.new("text", curve)
         bpy.context.collection.objects.link(holder)
         bpy.context.view_layer.update()

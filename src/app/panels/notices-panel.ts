@@ -93,7 +93,11 @@ const BLANK: NoticeDraft = { text: '', color: NOTICE_COLORS[0], important: false
           </div>
         </li>
       } @empty {
-        <li class="none">The board is empty. Wi-Fi codes, house rules and wishes all fit here.</li>
+        <li class="none nothing">
+          <img src="art/notices.webp" alt="" width="180" height="180" />
+          <strong>The board is empty</strong>
+          <p>Wi-Fi codes, house rules and wishes all fit here.</p>
+        </li>
       }
     </ul>
   `,

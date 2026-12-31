@@ -140,7 +140,11 @@ import { CATEGORIES, CategoryId, Occurrence, priorityOf } from '../planner/plans
           <div [style.height.px]="month.items.length * ROW_HEIGHT"></div>
         }
       } @empty {
-        <p class="empty">No plans to show in this year.</p>
+        <div class="nothing">
+          <img src="art/agenda.webp" alt="" width="180" height="180" />
+          <strong>No plans to show in this year</strong>
+          <p>Type one in the bar at the top, or drag a toy onto a day.</p>
+        </div>
       }
     }
   `,

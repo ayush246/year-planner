@@ -53,6 +53,10 @@ import {
   mdiWeatherPouring,
   mdiWeatherSnowy,
   mdiWhiteBalanceSunny,
+  mdiVolumeHigh,
+  mdiFolderOutline,
+  mdiAccountMultipleOutline,
+  mdiCellphoneLink,
 } from '@mdi/js';
 
 const ICONS = {
@@ -108,6 +112,10 @@ const ICONS = {
   rain: mdiWeatherPouring,
   snow: mdiWeatherSnowy,
   storm: mdiWeatherLightning,
+  sound: mdiVolumeHigh,
+  files: mdiFolderOutline,
+  group: mdiAccountMultipleOutline,
+  device: mdiCellphoneLink,
 };
 
 export function provideIcons() {
